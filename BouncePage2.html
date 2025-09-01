@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>XiteAI - Bouncing Ball Game</title>
+<style>
+body{margin:0;padding:0;font-family:Helvetica,sans-serif;color:#fff;background-color:transparent;overflow-x:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}
+#page2{width:100vw;height:100vh;background-color:#000;display:flex;justify-content:center;align-items:center;position:relative;padding:0;margin:0;box-sizing:border-box;flex-direction:row;}
+.rectangle{width:65vw;height:90vh;border:3px solid #4a4a4a;border-radius:10px;box-shadow:0 0 12px rgba(255,255,255,0.1),inset 0 0 6px rgba(255,255,255,0.05);background-color:transparent;position:relative;display:flex;justify-content:center;align-items:center;max-width:690px;}
+.side-rectangle{width:34vw;height:90vh;border:3px solid #4a4a4a;border-radius:10px;box-shadow:0 0 12px rgba(255,255,255,0.1),inset 0 0 6px rgba(255,255,255,0.05);background:linear-gradient(145deg,rgba(20,20,20,0.9),rgba(10,10,10,0.9));display:flex;flex-direction:column;align-items:center;padding:2vmin;box-sizing:border-box;margin-left:1.2vw;max-width:345px;}
+canvas{background-color:transparent;border-radius:0;display:block;}
+#display-canvas{width:100%;height:100%;max-width:100%;max-height:100%;}
+.score{position:absolute;top:1.2vmin;right:1.2vmin;color:#999;font-size:clamp(0.9rem,2.2vw,1.4rem);font-weight:500;}
+.stats{display:flex;flex-direction:column;align-items:center;gap:0.6vmin;width:100%;padding:1.2vmin 0;border-bottom:3px solid #4a4a4a;}
+.level,.high-score,.hearts{color:#999;font-size:clamp(0.9rem,2.2vw,1.4rem);font-weight:500;}
+.customization{display:flex;flex-direction:column;align-items:center;gap:1vmin;width:100%;margin-top:auto;}
+.control-box{display:flex;align-items:center;justify-content:space-between;width:80%;max-width:207px;background-color:transparent;border:3px solid #4a4a4a;border-radius:10px;padding:0.6vmin;box-shadow:0 0 6px rgba(255,255,255,0.05);}
+.control-box span{display:flex;align-items:center;gap:0.4vmin;color:#999;font-size:clamp(0.8rem,2vw,1rem);font-weight:500;}
+.control-box button{background-color:transparent;border:none;color:#999;font-size:clamp(0.9rem,2.2vw,1.2rem);cursor:pointer;padding:0 0.6vmin;transition:color 0.2s;outline:none;touch-action:manipulation;}
+.control-box button:focus{outline:none;}
+.control-box button:hover{color:#fff;}
+.customization-buttons{display:flex;flex-direction:column;gap:0.6vmin;width:80%;max-width:207px;}
+.customization button{background-color:transparent;border:3px solid #4a4a4a;border-radius:10px;color:#999;font-size:clamp(0.8rem,2vw,1rem);font-weight:500;padding:0.6vmin 1.2vmin;cursor:pointer;box-shadow:0 0 6px rgba(255,255,255,0.05);transition:background-color 0.2s,transform 0.1s;width:100%;touch-action:manipulation;}
+.customization button:hover{background-color:rgba(255,255,255,0.1);transform:scale(1.05);}
+.movement-buttons{display:flex;justify-content:center;gap:1.2vmin;width:80%;max-width:207px;margin-bottom:1.2vmin;}
+.movement-buttons button{background-color:transparent;border:3px solid #4a4a4a;border-radius:10px;color:#999;font-size:clamp(0.8rem,2vw,1rem);font-weight:500;padding:0.6vmin 1.2vmin;cursor:pointer;box-shadow:0 0 6px rgba(255,255,255,0.05);transition:background-color 0.2s,transform 0.1s;flex:1;touch-action:manipulation;}
+.movement-buttons button:hover{background-color:rgba(255,255,255,0.1);transform:scale(1.05);}
+.bonus-notification{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#ccc;font-size:clamp(1rem,2.8vw,1.5rem);font-weight:500;opacity:0;transition:opacity 1s ease-out;}
+.bonus-notification.show{opacity:1;}
+.game-over{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#ff4444;font-size:clamp(2rem,5vw,3rem);font-weight:700;text-shadow:0 0 12px rgba(255,68,68,0.7),0 0 20px rgba(255,68,68,0.5);background:rgba(0,0,0,0.8);padding:20px 40px;border-radius:10px;border:2px solid #ff4444;box-shadow:0 0 20px rgba(255,68,68,0.8);opacity:0;transition:opacity 0.5s ease-in,transform 0.5s ease-in;pointer-events:none;z-index:10;animation:pulse 1.5s infinite alternate;}
+.game-over.show{opacity:1;transform:translate(-50%,-50%) scale(1.1);}
+.game-over span{font-size:clamp(1.2rem,3vw,1.8rem);color:#fff;display:block;margin-top:10px;}
+@keyframes pulse{0%{transform:translate(-50%,-50%) scale(1.1);}100%{transform:translate(-50%,-50%) scale(1.15);}}
+@media (min-width:1024px){.rectangle{width:65vw;height:90vh;}.side-rectangle{width:34vw;height:90vh;padding:2.3vmin;}}
+@media (max-width:1023px) and (min-width:769px){.rectangle{width:60vw;height:85vh;max-width:575px;}.side-rectangle{width:40vw;height:85vh;padding:1.8vmin;max-width:287px;}.control-box,.customization-buttons,.movement-buttons{max-width:184px;}}
+@media (max-width:768px){#page2{flex-direction:column;gap:2.3vh;padding:1.2vmin;height:auto;min-height:100vh;}.rectangle{width:92vw;height:60vh;max-height:460px;max-width:460px;}.side-rectangle{width:92vw;height:auto;min-height:34vh;max-height:402px;margin-left:0;padding:1.2vmin;max-width:460px;}.score{font-size:clamp(0.8rem,2.2vw,1rem);top:0.6vmin;right:0.6vmin;}.stats{padding:0.6vmin 0;gap:0.4vmin;}.level,.high-score,.hearts{font-size:clamp(0.8rem,2.2vw,1rem);}.customization{gap:0.6vmin;padding-bottom:0.6vmin;}.control-box{padding:0.5vmin;max-width:161px;}.control-box span{font-size:clamp(0.7rem,1.8vw,0.9rem);}.control-box button{font-size:clamp(0.8rem,2vw,1rem);padding:0 0.5vmin;}.customization-buttons,.movement-buttons{gap:0.5vmin;max-width:161px;}.customization button,.movement-buttons button{font-size:clamp(0.7rem,1.8vw,0.9rem);padding:0.5vmin 1vmin;}}
+@media (max-width:480px){.rectangle{width:95vw;height:55vh;max-height:402px;max-width:402px;}.side-rectangle{width:95vw;min-height:32vh;max-height:345px;padding:1vmin;}.score{font-size:clamp(0.7rem,2vw,0.9rem);}.stats{gap:0.3vmin;}.level,.high-score,.hearts{font-size:clamp(0.7rem,2vw,0.9rem);}customization{gap:0.5vmin;}.control-box{max-width:138px;padding:0.4vmin;}.control-box span{font-size:clamp(0.6rem,1.7vw,0.85rem);}.control-box button{font-size:clamp(0.7rem,1.8vw,0.9rem);padding:0 0.4vmin;}.customization-buttons,.movement-buttons{max-width:138px;gap:0.4vmin;}.customization button,.movement-buttons button{font-size:clamp(0.6rem,1.7vw,0.85rem);padding:0.4vmin 0.7vmin;}}
+@media (max-width:480px) and (max-height:740px){.rectangle{height:50vh;max-height:345px;}.side-rectangle{min-height:28vh;max-height:287px;padding:0.7vmin;}.customization{gap:0.4vmin;padding-bottom:0.4vmin;}.customization-buttons,.movement-buttons{max-width:126px;gap:0.3vmin;}.customization button,.movement-buttons button{font-size:clamp(0.55rem,1.6vw,0.8rem);padding:0.3vmin 0.6vmin;}}
+</style>
+</head>
+<body>
+<div id="page2">
+<div class="rectangle">
+<canvas id="display-canvas"></canvas>
+<div class="score">Score: <span id="score">0</span></div>
+<div class="bonus-notification" id="bonus"></div>
+<div class="game-over" id="status"></div>
+</div>
+<div class="side-rectangle">
+<div class="movement-buttons">
+<button id="move-left">Left</button>
+<button id="move-right">Right</button>
+</div>
+<div class="stats">
+<div class="level">Level: <span id="level">1</span></div>
+<div class="high-score">High Score: <span id="high-score">0</span></div>
+<div class="hearts">Hearts: <span id="hearts">3</span></div>
+</div>
+<div class="customization">
+<div class="control-box" id="speed-control">
+<button id="speed-down"><</button>
+<span>Speed: <span id="speed-value">5</span></span>
+<button id="speed-up">></button>
+</div>
+<div class="control-box" id="level-control">
+<button id="level-down"><</button>
+<span>Level: <span id="level-value">1</span></span>
+<button id="level-up">></button>
+</div>
+<div class="customization-buttons">
+<button id="start" style="display: block;">Start</button>
+<button id="pause" style="display: none;">Pause</button>
+<button id="restart" style="display: none;">Restart</button>
+<button id="quit" style="display: none;">Quit</button>
+</div>
+</div>
+</div>
+<script>
+const canvas = document.getElementById('display-canvas');
+const ctx = canvas.getContext('2d');
+const rectangle = document.querySelector('.rectangle');
+let score = 0;
+let level = 1;
+let speed = 5;
+let hearts = 3;
+let highScore = localStorage.getItem('highScore') || 0;
+let appState = 'not_started';
+let paddle, ball, blocks, gameLoop;
+let paddleSpeed = 0;
+
+document.getElementById('high-score').textContent = highScore;
+
+function resizeCanvas() {
+    const rectWidth = rectangle.offsetWidth;
+    const rectHeight = rectangle.offsetHeight;
+    canvas.width = rectWidth;
+    canvas.height = rectHeight;
+    canvas.style.width = `${rectWidth}px`;
+    canvas.style.height = `${rectHeight}px`;
+    canvas.style.margin = '0 auto';
+    if (appState !== 'running') {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    initializeGame();
+}
+
+function initializeGame() {
+    const canvasWidth = canvas.width;
+    const canvasHeight = canvas.height;
+    paddle = {
+        width: canvasWidth * 0.2,
+        height: canvasHeight * 0.03,
+        x: canvasWidth * 0.4,
+        y: canvasHeight * 0.9,
+        speed: canvasWidth * 0.02 * (speed / 5)
+    };
+    ball = {
+        x: canvasWidth * 0.5,
+        y: canvasHeight * 0.8,
+        radius: canvasWidth * 0.02,
+        dx: canvasWidth * 0.01 * (speed / 5),
+        dy: -canvasHeight * 0.01 * (speed / 5)
+    };
+    blocks = createBlocks(level);
+}
+
+function createBlocks(level) {
+    const canvasWidth = canvas.width;
+    const canvasHeight = canvas.height;
+    const blockWidth = canvasWidth / 10;
+    const blockHeight = canvasHeight / 20;
+    const blocks = [];
+    const rows = level <= 3 ? 3 : 4;
+    const cols = 8;
+    const offsetX = (canvasWidth - cols * blockWidth) / 2;
+    const offsetY = canvasHeight * 0.1;
+
+    for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+            let type = 'normal';
+            let hits = 1;
+            if (level > 3) {
+                if (Math.random() < 0.2) {
+                    type = 'permanent';
+                    hits = Infinity;
+                } else if (Math.random() < 0.3) {
+                    type = 'strong';
+                    hits = 3;
+                }
+            }
+            blocks.push({
+                x: offsetX + col * blockWidth,
+                y: offsetY + row * blockHeight,
+                width: blockWidth - 2,
+                height: blockHeight - 2,
+                type: type,
+                hits: hits
+            });
+        }
+    }
+    return blocks;
+}
+
+function drawPaddle() {
+    ctx.fillStyle = '#e0e0e0';
+    ctx.fillRect(paddle.x, paddle.y, paddle.width, paddle.height);
+}
+
+function drawBall() {
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#e0e0e0';
+    ctx.fill();
+    ctx.closePath();
+}
+
+function drawBlocks() {
+    blocks.forEach(block => {
+        if (block.hits > 0) {
+            ctx.fillStyle = block.type === 'permanent' ? '#666' : block.type === 'strong' ? '#a0a0a0' : '#e0e0e0';
+            ctx.fillRect(block.x, block.y, block.width, block.height);
+            ctx.strokeStyle = '#4a4a4a';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(block.x, block.y, block.width, block.height);
+        }
+    });
+}
+
+function movePaddle() {
+    paddle.x += paddleSpeed;
+    if (paddle.x < 0) paddle.x = 0;
+    if (paddle.x + paddle.width > canvas.width) paddle.x = canvas.width - paddle.width;
+}
+
+function moveBall() {
+    ball.x += ball.dx;
+    ball.y += ball.dy;
+
+    // Wall collisions
+    if (ball.x - ball.radius < 0 || ball.x + ball.radius > canvas.width) {
+        ball.dx = -ball.dx;
+    }
+    if (ball.y - ball.radius < 0) {
+        ball.dy = -ball.dy;
+    }
+
+    // Paddle collision
+    if (
+        ball.y + ball.radius > paddle.y &&
+        ball.y - ball.radius < paddle.y + paddle.height &&
+        ball.x > paddle.x &&
+        ball.x < paddle.x + paddle.width
+    ) {
+        ball.dy = -Math.abs(ball.dy);
+        const hitPoint = (ball.x - paddle.x) / paddle.width;
+        ball.dx = (hitPoint - 0.5) * canvas.width * 0.02 * (speed / 5);
+    }
+
+    // Block collisions
+    blocks.forEach(block => {
+        if (block.hits > 0) {
+            if (
+                ball.x + ball.radius > block.x &&
+                ball.x - ball.radius < block.x + block.width &&
+                ball.y + ball.radius > block.y &&
+                ball.y - ball.radius < block.y + block.height
+            ) {
+                block.hits--;
+                if (block.hits === 0 && block.type !== 'permanent') {
+                    score += block.type === 'strong' ? 50 : 10;
+                    document.getElementById('score').textContent = score;
+                    if (score > highScore) {
+                        highScore = score;
+                        localStorage.setItem('highScore', highScore);
+                        document.getElementById('high-score').textContent = highScore;
+                    }
+                }
+                const dx = ball.x - (block.x + block.width / 2);
+                const dy = ball.y - (block.y + block.height / 2);
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    ball.dx = -ball.dx;
+                } else {
+                    ball.dy = -ball.dy;
+                }
+            }
+        }
+    });
+
+    // Bottom boundary (lose heart)
+    if (ball.y + ball.radius > canvas.height) {
+        hearts--;
+        document.getElementById('hearts').textContent = hearts;
+        if (hearts <= 0) {
+            showStatus('Game Over!');
+            appState = 'not_started';
+            updateUI();
+            return;
+        }
+        resetBall();
+    }
+
+    // Check win condition
+    if (blocks.every(block => block.hits === 0 || block.type === 'permanent')) {
+        showStatus('You Win!');
+        appState = 'not_started';
+        updateUI();
+    }
+}
+
+function resetBall() {
+    ball.x = canvas.width * 0.5;
+    ball.y = canvas.height * 0.8;
+    ball.dx = canvas.width * 0.01 * (speed / 5);
+    ball.dy = -canvas.height * 0.01 * (speed / 5);
+}
+
+function showStatus(message) {
+    const statusEl = document.getElementById('status');
+    statusEl.innerHTML = `${message}<span>Score: ${score}</span>`;
+    statusEl.classList.add('show');
+    setTimeout(() => statusEl.classList.remove('show'), 4000);
+}
+
+function update() {
+    if (appState !== 'running') return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    movePaddle();
+    moveBall();
+    drawPaddle();
+    drawBall();
+    drawBlocks();
+}
+
+function startApp() {
+    if (gameLoop) clearInterval(gameLoop);
+    score = 0;
+    hearts = 3;
+    level = parseInt(document.getElementById('level-value').textContent);
+    speed = parseInt(document.getElementById('speed-value').textContent);
+    document.getElementById('score').textContent = score;
+    document.getElementById('hearts').textContent = hearts;
+    document.getElementById('level').textContent = level;
+    initializeGame();
+    appState = 'running';
+    gameLoop = setInterval(update, 1000 / 60);
+    updateUI();
+}
+
+function pauseApp() {
+    if (appState === 'running') {
+        appState = 'paused';
+        clearInterval(gameLoop);
+        document.getElementById('pause').textContent = 'Resume';
+    } else if (appState === 'paused') {
+        appState = 'running';
+        gameLoop = setInterval(update, 1000 / 60);
+        document.getElementById('pause').textContent = 'Pause';
+    }
+    updateUI();
+}
+
+function restartApp() {
+    if (gameLoop) clearInterval(gameLoop);
+    startApp();
+}
+
+function quitApp() {
+    if (gameLoop) clearInterval(gameLoop);
+    appState = 'not_started';
+    score = 0;
+    hearts = 3;
+    level = parseInt(document.getElementById('level-value').textContent);
+    document.getElementById('score').textContent = score;
+    document.getElementById('hearts').textContent = hearts;
+    document.getElementById('level').textContent = level;
+    document.getElementById('pause').textContent = 'Pause';
+    document.getElementById('bonus').classList.remove('show');
+    document.getElementById('status').classList.remove('show');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    updateUI();
+}
+
+function updateUI() {
+    document.getElementById('speed-control').style.display = appState === 'not_started' ? 'flex' : 'none';
+    document.getElementById('level-control').style.display = appState === 'not_started' ? 'flex' : 'none';
+    document.getElementById('start').style.display = appState === 'not_started' ? 'block' : 'none';
+    document.getElementById('pause').style.display = appState === 'running' || appState === 'paused' ? 'block' : 'none';
+    document.getElementById('restart').style.display = appState === 'running' || appState === 'paused' ? 'block' : 'none';
+    document.getElementById('quit').style.display = appState === 'running' || appState === 'paused' ? 'block' : 'none';
+}
+
+resizeCanvas();
+
+document.getElementById('speed-up').addEventListener('click', () => {
+    speed = Math.min(10, speed + 1);
+    document.getElementById('speed-value').textContent = speed;
+});
+
+document.getElementById('speed-down').addEventListener('click', () => {
+    speed = Math.max(1, speed - 1);
+    document.getElementById('speed-value').textContent = speed;
+});
+
+document.getElementById('level-up').addEventListener('click', () => {
+    level = Math.min(10, level + 1);
+    document.getElementById('level-value').textContent = level;
+    document.getElementById('level').textContent = level;
+});
+
+document.getElementById('level-down').addEventListener('click', () => {
+    level = Math.max(1, level - 1);
+    document.getElementById('level-value').textContent = level;
+    document.getElementById('level').textContent = level;
+});
+
+document.getElementById('start').addEventListener('click', startApp);
+document.getElementById('pause').addEventListener('click', pauseApp);
+document.getElementById('restart').addEventListener('click', restartApp);
+document.getElementById('quit').addEventListener('click', quitApp);
+
+document.getElementById('move-left').addEventListener('click', () => {
+    if (appState !== 'running') return;
+    paddleSpeed = -paddle.speed;
+});
+
+document.getElementById('move-right').addEventListener('click', () => {
+    if (appState !== 'running') return;
+    paddleSpeed = paddle.speed;
+});
+
+document.addEventListener('keydown', e => {
+    if (appState !== 'running') return;
+    if (e.key.toLowerCase() === 'a') {
+        paddleSpeed = -paddle.speed;
+    } else if (e.key.toLowerCase() === 'd') {
+        paddleSpeed = paddle.speed;
+    }
+});
+
+document.addEventListener('keyup', e => {
+    if (e.key.toLowerCase() === 'a' || e.key.toLowerCase() === 'd') {
+        paddleSpeed = 0;
+    }
+});
+
+let touchStartX = 0;
+let lastTouchTime = 0;
+const debounceDelay = 100;
+
+canvas.addEventListener('touchstart', e => {
+    if (appState !== 'running') return;
+    e.preventDefault();
+    touchStartX = e.touches[0].clientX;
+    lastTouchTime = Date.now();
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+    if (appState !== 'running') return;
+    e.preventDefault();
+    const touchX = e.touches[0].clientX;
+    if (touchX < touchStartX) {
+        paddleSpeed = -paddle.speed;
+    } else if (touchX > touchStartX) {
+        paddleSpeed = paddle.speed;
+    }
+}, { passive: false });
+
+canvas.addEventListener('touchend', e => {
+    if (appState !== 'running') return;
+    e.preventDefault();
+    paddleSpeed = 0;
+}, { passive: false });
+
+window.addEventListener('resize', () => {
+    resizeCanvas();
+});
+
+updateUI();
+</script>
+</body>
+</html>
